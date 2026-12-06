@@ -26,9 +26,6 @@
 //   types: 0x10 HELLO (username), 0x11 MESSAGE (text), 0x12 BYE.
 //   Unknown types are ignored.
 
-#ifdef __APPLE__
-#define _DARWIN_C_SOURCE   /* macOS hides SO_REUSEPORT under strict POSIX; needed so several copies can share the discovery port */
-#endif
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
@@ -99,7 +96,7 @@ static void chacha_block(Cipher *c) {
 }
 
 static void cipher_init(Cipher *c, const unsigned char key[32], const unsigned char nonce[12]) {
-    static const unsigned char k[16] = "expand 32-byte k";
+    static const unsigned char k[16] = {'e','x','p','a','n','d',32,'3','2','-','b','y','t','e',32,'k'};
     for (int i = 0; i < 4; i++) c->st[i] = le32(k + 4 * i);
     for (int i = 0; i < 8; i++) c->st[4 + i] = le32(key + 4 * i);
     c->st[12] = 0;
@@ -522,7 +519,7 @@ int main(int argc, char **argv) {
     int lfd = listen_on(argv[2]);
     if (lfd < 0) { perror("listen"); return 1; }
     udpfd = udp_setup();
-    if (udpfd < 0) printf("* discovery is off (UDP port busy). Use /connect <host> <port>.\n");
+    if (udpfd < 0) { perror("udp discovery"); return 1; }
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (have_key) printf("* encryption ON (ChaCha20, shared passphrase from CHAT_KEY)\n");
     printf("* %s listening on TCP %d. Discovery is on. /who, /connect <name>, /quit.\n",
